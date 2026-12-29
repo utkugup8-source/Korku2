@@ -1,35 +1,37 @@
-name: Build Godzilla From Zip
+name: Build Forge 1.12.2 Mod
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ "**" ]
+  pull_request:
+    branches: [ "**" ]
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
-      - run: |
-          unzip -q EmirGodzillaMod.zip -d mod_src
-          ls -la mod_src
-          PROJ_DIR=$(find mod_src -maxdepth 3 -name "build.gradle" -printf '%h\n' | head -n 1)
-          echo "PROJ_DIR=$PROJ_DIR"
-          cd "$PROJ_DIR"
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew build --no-daemon
-          else
-            gradle build --no-daemon
-          fi
-          mkdir -p /tmp/out
-          find . -path "*/build/libs/*.jar" ! -name "*-sources.jar" -exec cp {} /tmp/out/ \;
-          ls -la /tmp/out
-      - uses: actions/upload-artifact@v4
+
+      - name: Check project structure
+        run: ls -la
+
+      - name: Setup Gradle
+        uses: gradle/gradle-build-action@v3
+
+      - name: Build Mod JAR
+        run: gradle setupDecompWorkspace build --no-daemon --stacktrace
+
+      - name: Upload Mod JAR
+        uses: actions/upload-artifact@v4
         with:
-          name: godzilla-1122-jar
-          path: /tmp/out/*.jar
+          name: horrorstalker-1.12.2-jar
+          path: build/libs/*-1.0.0.jar
+          if-no-files-found: error
